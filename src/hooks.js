@@ -34,6 +34,31 @@ export function useSessao(cliente) {
   return { sessao, recuperacao, fimRecuperacao: () => setRecuperacao(false) };
 }
 
+/** Tamanhos de letra disponíveis (aplicados no <html data-letra>). */
+export const LETRAS = {
+  normal: { rotulo: 'Normal', amostra: '1rem' },
+  grande: { rotulo: 'Grande', amostra: '1.15rem' },
+  'muito-grande': { rotulo: 'Muito grande', amostra: '1.3rem' },
+};
+
+export function aplicarLetra(letra) {
+  if (letra === 'normal' || !LETRAS[letra]) document.documentElement.removeAttribute('data-letra');
+  else document.documentElement.setAttribute('data-letra', letra);
+}
+
+export function useLetra() {
+  const [letra, setLetraEstado] = useState(() => {
+    const l = lerLocal('ponto.letra', 'normal');
+    return LETRAS[l] ? l : 'normal';
+  });
+  const setLetra = useCallback((l) => {
+    setLetraEstado(l);
+    gravarLocal('ponto.letra', l);
+    aplicarLetra(l);
+  }, []);
+  return [letra, setLetra];
+}
+
 export function lerLocal(chave, padrao) {
   try {
     const v = localStorage.getItem(chave);

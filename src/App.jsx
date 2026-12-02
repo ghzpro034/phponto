@@ -10,16 +10,18 @@ import Entrar, { NovaSenha } from './components/Entrar.jsx';
 import { gravarLocal, lerLocal, useDb, useNow, useSessao } from './hooks.js';
 import { armazenamentoLocal, armazenamentoSupabase } from './lib/armazenamento.js';
 import { modoNuvem, supabase } from './lib/supabase.js';
-import { calcPeriodo, ordenar, periodoAtual } from './lib/calc.js';
+import { calcPeriodo, ordenar, periodoAtual, rotuloBatida } from './lib/calc.js';
 import { dateKey, minToHHMM, nowMin, pad } from './lib/time.js';
-import { IconeBanco, IconeCalc, IconeConfig, IconeLista, IconeLua, IconePainel, IconeSol } from './components/icones.jsx';
+import Ajuda from './components/Ajuda.jsx';
+import { IconeAjuda, IconeBanco, IconeCalc, IconeConfig, IconeLista, IconeLua, IconePainel, IconeSol } from './components/icones.jsx';
 
 const ABAS = [
-  { id: 'painel', rotulo: 'Hoje', Icone: IconePainel },
-  { id: 'lancamentos', rotulo: 'Lançamentos', Icone: IconeLista },
-  { id: 'calculadora', rotulo: 'Calculadora', Icone: IconeCalc },
-  { id: 'banco', rotulo: 'Banco de horas', Icone: IconeBanco },
-  { id: 'config', rotulo: 'Ajustes', Icone: IconeConfig },
+  { id: 'painel', rotulo: 'Hoje', curto: 'Hoje', Icone: IconePainel },
+  { id: 'lancamentos', rotulo: 'Meus dias', curto: 'Dias', Icone: IconeLista },
+  { id: 'calculadora', rotulo: 'Calculadora', curto: 'Calcular', Icone: IconeCalc },
+  { id: 'banco', rotulo: 'Banco de horas', curto: 'Banco', Icone: IconeBanco },
+  { id: 'config', rotulo: 'Ajustes', curto: 'Ajustes', Icone: IconeConfig },
+  { id: 'ajuda', rotulo: 'Ajuda', curto: 'Ajuda', Icone: IconeAjuda },
 ];
 
 // O botão mostra o ícone do modo para o qual ele vai trocar.
@@ -152,7 +154,7 @@ function Aplicativo({ armazenamento, conta }) {
     const k = dateKey();
     const h = minToHHMM(nowMin());
     if (db?.dias[k]?.batidas?.includes(h)) {
-      avisar(`Já existe uma batida às ${h} hoje.`, { tipo: 'erro' });
+      avisar(`Você já bateu o ponto às ${h}. Espere pelo menos 1 minuto para bater de novo.`, { tipo: 'erro' });
       return;
     }
     atualizar((d) => {
@@ -160,7 +162,8 @@ function Aplicativo({ armazenamento, conta }) {
       reg.batidas = ordenar([...reg.batidas, h]);
       d.dias[k] = reg;
     });
-    avisar(`Batida registrada às ${h}.`, {
+    const qtdAntes = db?.dias[k]?.batidas?.length || 0;
+    avisar(`${rotuloBatida(qtdAntes, qtdAntes + 1, true)} registrada às ${h}. ✓`, {
       acao: {
         rotulo: 'Desfazer',
         fn: () =>
@@ -276,10 +279,10 @@ function Aplicativo({ armazenamento, conta }) {
         </div>
       </header>
       <nav className="abas-inferior" aria-label="Seções">
-        {ABAS.map(({ id, rotulo, Icone }) => (
+        {ABAS.map(({ id, rotulo, curto, Icone }) => (
           <button key={id} className={aba === id ? 'ativa' : ''} onClick={() => irPara(id)} aria-current={aba === id ? 'page' : undefined}>
             <Icone />
-            {rotulo === 'Banco de horas' ? 'Banco' : rotulo}
+            {curto}
           </button>
         ))}
       </nav>
@@ -298,6 +301,7 @@ function Aplicativo({ armazenamento, conta }) {
         {aba === 'calculadora' && <Calculadora {...props} inicial={calcInicial} definirAlarme={definirAlarme} />}
         {aba === 'banco' && <Banco {...props} />}
         {aba === 'config' && <Config {...props} substituir={substituir} conta={conta} estadoSalvo={estado} />}
+        {aba === 'ajuda' && <Ajuda irPara={irPara} />}
       </main>
 
       {editando && (

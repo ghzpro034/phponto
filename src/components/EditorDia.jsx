@@ -40,17 +40,17 @@ export default function EditorDia({ db, dia, hoje, agora, onFechar, atualizar, a
       if (vazio) delete d.dias[dia];
       else d.dias[dia] = { batidas: final, tipo, obs: obs.trim(), jornadaMin: especial ? jornada : null };
     });
-    avisar(vazio ? `Lançamento de ${fmtData(dia)} removido.` : `Dia ${fmtData(dia)} salvo.`);
+    avisar(vazio ? `Dia ${fmtData(dia)} ficou em branco.` : `Dia ${fmtData(dia)} salvo.`);
     onFechar();
   };
 
   const excluir = () => {
     if (!reg) return onFechar();
-    if (!window.confirm(`Excluir todas as batidas e informações de ${fmtData(dia)}?`)) return;
+    if (!window.confirm(`Apagar todos os horários e anotações de ${fmtData(dia)}? Não dá para desfazer.`)) return;
     atualizar((d) => {
       delete d.dias[dia];
     });
-    avisar(`Lançamento de ${fmtData(dia)} excluído.`);
+    avisar(`Dia ${fmtData(dia)} apagado.`);
     onFechar();
   };
 
@@ -62,7 +62,7 @@ export default function EditorDia({ db, dia, hoje, agora, onFechar, atualizar, a
         <>
           {reg && (
             <button className="btn-perigo-link" onClick={excluir}>
-              Excluir dia
+              Apagar este dia
             </button>
           )}
           <span className="espaco" />
@@ -70,40 +70,24 @@ export default function EditorDia({ db, dia, hoje, agora, onFechar, atualizar, a
             Cancelar
           </button>
           <button className="btn-pri" onClick={salvar} disabled={duplicadas}>
-            Salvar
+            Salvar dia
           </button>
         </>
       }
     >
-      <div className="form-grade">
-        <Campo rotulo="Tipo do dia" htmlFor="tipo-dia">
-          <select id="tipo-dia" value={tipo} onChange={(e) => setTipo(e.target.value)}>
-            {Object.entries(TIPOS).map(([k, t]) => (
-              <option key={k} value={k}>
-                {t.rotulo}
-              </option>
-            ))}
-          </select>
-        </Campo>
-        <Campo rotulo="Jornada do dia" dica={especial ? 'Jornada especial só para este dia' : `Padrão: ${fmtDur(jornadaPadrao(db, dia))}`}>
-          <div className="linha-acoes">
-            <label className="check">
-              <input type="checkbox" checked={especial} onChange={(e) => setEspecial(e.target.checked)} />
-              Especial
-            </label>
-            {especial && <DurInput value={jornada} onChange={setJornada} />}
-          </div>
-        </Campo>
-      </div>
-
-      {TIPOS[tipo].abona && <Aviso tom="info">Dia abonado: não há jornada esperada, horas trabalhadas viram crédito.</Aviso>}
-      {tipo === 'compensacao' && (
-        <Aviso tom="info">Folga compensada: a jornada do dia é descontada do banco de horas.</Aviso>
-      )}
+      <Campo rotulo="Que tipo de dia foi?" htmlFor="tipo-dia" dica={TIPOS[tipo].dica}>
+        <select id="tipo-dia" value={tipo} onChange={(e) => setTipo(e.target.value)}>
+          {Object.entries(TIPOS).map(([k, t]) => (
+            <option key={k} value={k}>
+              {t.rotulo}
+            </option>
+          ))}
+        </select>
+      </Campo>
 
       <div className="bloco">
         <div className="bloco-topo">
-          <h3>Batidas</h3>
+          <h3>Horários que você bateu</h3>
           <div className="linha-acoes">
             {dia === hoje && (
               <button className="btn-link" onClick={() => adicionar(minToHHMM(nowMin()))}>
@@ -134,28 +118,43 @@ export default function EditorDia({ db, dia, hoje, agora, onFechar, atualizar, a
             </div>
           ))}
           <button className="btn-sec adicionar" onClick={() => adicionar()}>
-            + Adicionar batida
+            + Adicionar outro horário
           </button>
         </div>
-        <p className="muted pequeno">As batidas são ordenadas automaticamente ao salvar.</p>
-        {duplicadas && <Aviso tom="perigo">Existem horários repetidos.</Aviso>}
+        <p className="muted pequeno">Pode colocar em qualquer ordem: o Ponto organiza sozinho quando você salvar.</p>
+        {duplicadas && <Aviso tom="perigo">Tem dois horários iguais. Apague um deles.</Aviso>}
         {validas.length % 2 === 1 && dia !== hoje && (
-          <Aviso tom="alerta">Número ímpar de batidas: falta uma entrada ou saída. O dia não entra no saldo assim.</Aviso>
+          <Aviso tom="alerta">Está faltando um horário (tem uma entrada sem saída). Enquanto faltar, esse dia não entra na conta.</Aviso>
         )}
       </div>
 
       <div className="stats">
-        <Stat rotulo="Trabalhado" valor={fmtDur(previa.parcial)} />
-        <Stat rotulo="Intervalo" valor={fmtDur(previa.intervalo)} />
-        <Stat rotulo="Jornada" valor={fmtDur(previa.esperado)} />
+        <Stat rotulo="Você trabalhou" valor={fmtDur(previa.parcial)} />
+        <Stat rotulo="Almoço" valor={fmtDur(previa.intervalo)} />
+        <Stat rotulo="Devia trabalhar" valor={fmtDur(previa.esperado)} />
         <Stat
-          rotulo="Saldo do dia"
-          valor={previa.conta ? <Saldo min={previa.saldo} /> : <span className="muted">—</span>}
-          dica={previa.tolerado ? `tolerância (real ${fmtDur(previa.saldoBruto, { sinal: true })})` : null}
+          rotulo="Resultado do dia"
+          valor={previa.conta ? <Saldo min={previa.saldo} /> : <span className="muted">–</span>}
+          dica={previa.tolerado ? `diferença pequena, não conta (era ${fmtDur(previa.saldoBruto, { sinal: true })})` : null}
         />
       </div>
 
-      <Campo rotulo="Observação" htmlFor="obs-dia">
+      <details className="avancado" open={especial}>
+        <summary>Esse dia teve uma jornada diferente do normal?</summary>
+        <label className="check">
+          <input type="checkbox" checked={especial} onChange={(e) => setEspecial(e.target.checked)} />
+          Sim, nesse dia eu devia trabalhar outra quantidade de horas
+        </label>
+        {especial ? (
+          <Campo rotulo="Horas que devia trabalhar nesse dia" dica="Exemplo: 4:00 para meio período.">
+            <DurInput value={jornada} onChange={setJornada} />
+          </Campo>
+        ) : (
+          <p className="muted pequeno">Normalmente são {fmtDur(jornadaPadrao(db, dia))} nesse dia da semana.</p>
+        )}
+      </details>
+
+      <Campo rotulo="Anotação (opcional)" htmlFor="obs-dia">
         <textarea id="obs-dia" rows={2} value={obs} onChange={(e) => setObs(e.target.value)} placeholder="Ex.: consulta médica, esqueci de bater…" />
       </Campo>
     </Modal>

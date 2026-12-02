@@ -5,10 +5,10 @@ import { DIAS, addMonths, fmtData, fmtDur, fmtMes, minToHHMM, pad, weekday } fro
 import { Card, Saldo } from './ui.jsx';
 
 const STATUS = {
-  pendente: { rotulo: 'Sem lançamento', cls: 'st-alerta' },
-  inconsistente: { rotulo: 'Batidas ímpares', cls: 'st-perigo' },
-  andamento: { rotulo: 'Em andamento', cls: 'st-info' },
-  aguardando: { rotulo: 'Aguardando', cls: 'st-info' },
+  pendente: { rotulo: 'Sem horários', cls: 'st-alerta' },
+  inconsistente: { rotulo: 'Falta um horário', cls: 'st-perigo' },
+  andamento: { rotulo: 'Hoje, em andamento', cls: 'st-info' },
+  aguardando: { rotulo: 'Hoje, ainda sem horários', cls: 'st-info' },
 };
 
 export default function Lancamentos({ db, hoje, agora, info, abrirDia, mes: mesSalvo, setMes }) {
@@ -87,8 +87,8 @@ export default function Lancamentos({ db, hoje, agora, info, abrirDia, mes: mesS
 
   return (
     <Card
-      titulo="Lançamentos"
-      subtitulo="Clique em um dia para lançar ou corrigir as batidas."
+      titulo="Meus dias"
+      subtitulo="Cada linha é um dia. Toque em um dia para colocar ou corrigir os horários."
       acao={
         <div className="linha-acoes">
           <input
@@ -99,7 +99,7 @@ export default function Lancamentos({ db, hoje, agora, info, abrirDia, mes: mesS
             aria-label="Escolher data"
           />
           <button className="btn-sec" disabled={!outroDia} onClick={lancarOutroDia}>
-            Lançar dia
+            Abrir dia
           </button>
           <button className="btn-sec" onClick={exportarCsv}>
             Exportar CSV
@@ -140,11 +140,11 @@ export default function Lancamentos({ db, hoje, agora, info, abrirDia, mes: mesS
           <thead>
             <tr>
               <th>Dia</th>
-              <th>Batidas</th>
-              <th className="num">Trabalhado</th>
-              <th className="num">Jornada</th>
-              <th className="num">Saldo</th>
-              <th className="num col-banco">Banco</th>
+              <th>Horários</th>
+              <th className="num">Trabalhou</th>
+              <th className="num">Devia</th>
+              <th className="num">Resultado</th>
+              <th className="num col-banco">Banco de horas</th>
             </tr>
           </thead>
           <tbody>
@@ -161,7 +161,7 @@ export default function Lancamentos({ db, hoje, agora, info, abrirDia, mes: mesS
                 >
                   <td className="col-dia">
                     <strong>{r.key.slice(8)}</strong> <span className="muted">{DIAS[weekday(r.key)]}</span>
-                    {r.tipo !== 'normal' && <span className="tag">{TIPOS[r.tipo].rotulo}</span>}
+                    {r.tipo !== 'normal' && <span className="tag">{TIPOS[r.tipo].curto}</span>}
                     {r.feriado && r.tipo === 'normal' && (
                       <span className="tag tag-feriado" title={r.feriado.nome}>
                         Feriado
@@ -200,7 +200,7 @@ export default function Lancamentos({ db, hoje, agora, info, abrirDia, mes: mesS
           </tbody>
           <tfoot>
             <tr>
-              <td colSpan={2}>Total do mês (dias fechados)</td>
+              <td colSpan={2}>Total do mês</td>
               <td className="num">{fmtDur(tot.trabalhado)}</td>
               <td className="num">{fmtDur(tot.esperado)}</td>
               <td className="num">
@@ -211,7 +211,7 @@ export default function Lancamentos({ db, hoje, agora, info, abrirDia, mes: mesS
           </tfoot>
         </table>
       </div>
-      <p className="muted pequeno">* saldo zerado pela tolerância diária de {db.config.toleranciaMin} min.</p>
+      <p className="muted pequeno">* A diferença foi pequena (até {db.config.toleranciaMin} minutos), então não contou.</p>
     </Card>
   );
 }

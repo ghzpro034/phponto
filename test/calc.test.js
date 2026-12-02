@@ -59,14 +59,14 @@ describe('batidas', () => {
   });
 
   test('rotuloBatida', () => {
-    assert.equal(rotuloBatida(0, 4), 'Entrada');
-    assert.equal(rotuloBatida(1, 4), 'Saída intervalo');
+    assert.equal(rotuloBatida(0, 4), 'Chegada');
+    assert.equal(rotuloBatida(1, 4), 'Saída para o almoço');
     assert.equal(rotuloBatida(1, 2), 'Saída');
-    assert.equal(rotuloBatida(1, 2, true), 'Saída intervalo');
-    assert.equal(rotuloBatida(2, 4), 'Volta intervalo');
+    assert.equal(rotuloBatida(1, 2, true), 'Saída para o almoço');
+    assert.equal(rotuloBatida(2, 4), 'Volta do almoço');
     assert.equal(rotuloBatida(3, 4), 'Saída');
-    assert.equal(rotuloBatida(4, 6), 'Entrada extra');
-    assert.equal(rotuloBatida(5, 6), 'Saída extra');
+    assert.equal(rotuloBatida(4, 6), 'Nova chegada');
+    assert.equal(rotuloBatida(5, 6), 'Nova saída');
   });
 
   test('intervaloExigido segue a CLT', () => {
@@ -272,18 +272,18 @@ describe('planejamento da saída (calculadora)', () => {
 
   test('só a entrada: sugere intervalo e calcula saída', () => {
     const p = plano(['08:00'], m('09:00'));
-    assert.deepEqual(horas(p), ['Saída para intervalo 12:25', 'Volta do intervalo 13:25', 'Saída 17:48']);
+    assert.deepEqual(horas(p), ['Saída para o almoço 12:25', 'Volta do almoço 13:25', 'Saída 17:48']);
     assert.equal(p.saida, m('17:48'));
   });
 
   test('no intervalo: volta após o mínimo', () => {
     const p = plano(['08:00', '12:00'], m('12:10'));
-    assert.deepEqual(horas(p), ['Volta do intervalo 13:00', 'Saída 17:48']);
+    assert.deepEqual(horas(p), ['Volta do almoço 13:00', 'Saída 17:48']);
   });
 
   test('voltou tarde do almoço: considera a hora atual', () => {
     const p = plano(['08:00', '12:00'], m('13:20'));
-    assert.deepEqual(horas(p), ['Volta do intervalo 13:20', 'Saída 18:08']);
+    assert.deepEqual(horas(p), ['Volta do almoço 13:20', 'Saída 18:08']);
   });
 
   test('após o almoço: saída direta, com janela da tolerância', () => {
@@ -301,7 +301,7 @@ describe('planejamento da saída (calculadora)', () => {
 
   test('sem batidas: entrada agora', () => {
     const p = plano([], m('08:10'));
-    assert.equal(p.proxima.rotulo, 'Entrada');
+    assert.equal(p.proxima.rotulo, 'Chegada');
     assert.equal(p.saida, m('17:58'));
   });
 
@@ -319,7 +319,7 @@ describe('planejamento da saída (calculadora)', () => {
 
   test('saiu cedo depois do almoço: sugere nova entrada', () => {
     const p = plano(['08:00', '12:00', '13:00', '16:00'], m('16:30'));
-    assert.equal(p.proxima.rotulo, 'Nova entrada');
+    assert.equal(p.proxima.rotulo, 'Nova chegada');
     assert.equal(p.saida, m('16:30') + 108);
   });
 
@@ -327,14 +327,14 @@ describe('planejamento da saída (calculadora)', () => {
     const p = plano(['08:00'], m('18:00'));
     assert.equal(p.jaCumpriu, true);
     assert.equal(p.saida, m('16:48'));
-    assert.ok(p.avisos.some((a) => a.includes('Nenhum intervalo')));
+    assert.ok(p.avisos.some((a) => a.includes('não registrou o almoço')));
   });
 
   test('avisos de limites', () => {
     assert.ok(plano(['08:00', '12:00', '13:00'], null, 150).avisos.some((a) => a.includes('limite')));
-    assert.ok(plano(['08:00', '12:00', '13:00'], null, 100).avisos.some((a) => a.includes('10h')));
+    assert.ok(plano(['08:00', '12:00', '13:00'], null, 100).avisos.some((a) => a.includes('10 horas')));
     assert.ok(plano(['20:00'], null).avisos.some((a) => a.includes('meia-noite')));
-    assert.ok(plano(['08:00', '12:00', '12:30'], null).avisos.some((a) => a.includes('menor que o mínimo')));
+    assert.ok(plano(['08:00', '12:00', '12:30'], null).avisos.some((a) => a.includes('menos que o mínimo')));
     assert.deepEqual(plano(['08:00', '12:00', '13:00'], null).avisos, []);
   });
 

@@ -17,6 +17,12 @@ import './styles.css';
   }
   if (tema !== 'claro' && tema !== 'escuro') tema = window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro';
   document.documentElement.setAttribute('data-tema', tema);
+  try {
+    const letra = JSON.parse(localStorage.getItem('ponto.letra') || 'null');
+    if (letra === 'grande' || letra === 'muito-grande') document.documentElement.setAttribute('data-letra', letra);
+  } catch {
+    /* sem armazenamento local */
+  }
 }
 
 createRoot(document.getElementById('root')).render(

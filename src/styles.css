@@ -11,7 +11,7 @@
   --borda-forte: #c5cbd5;
   --texto: #1c2433;
   --texto-2: #566174;
-  --texto-3: #8892a3;
+  --texto-3: #687284;
   --tinta: #3b3fa8;
   --tinta-forte: #2d3190;
   --tinta-suave: #e9eaf8;
@@ -37,7 +37,7 @@
     --borda-forte: #3a4150;
     --texto: #e7e9ef;
     --texto-2: #a4abba;
-    --texto-3: #727a8a;
+    --texto-3: #8c94a4;
     --tinta: #9fa3ff;
     --tinta-forte: #b9bcff;
     --tinta-suave: #262850;
@@ -61,7 +61,7 @@
   --borda-forte: #3a4150;
   --texto: #e7e9ef;
   --texto-2: #a4abba;
-  --texto-3: #727a8a;
+  --texto-3: #8c94a4;
   --tinta: #9fa3ff;
   --tinta-forte: #b9bcff;
   --tinta-suave: #262850;
@@ -80,15 +80,27 @@
 * {
   box-sizing: border-box;
 }
+html {
+  font-size: 15px;
+}
+/* Tamanho da letra escolhido em Ajustes (tudo usa rem, então cresce junto). */
+html[data-letra='grande'] {
+  font-size: 17px;
+}
+html[data-letra='muito-grande'] {
+  font-size: 19.5px;
+}
 html,
 body {
   margin: 0;
   background: var(--bg);
   color: var(--texto);
   font-family: var(--fonte);
-  font-size: 15px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+}
+body {
+  font-size: 1rem;
 }
 body {
   font-variant-numeric: tabular-nums;
@@ -157,7 +169,7 @@ textarea {
   border: 1px solid var(--borda-forte);
   border-radius: 8px;
   padding: 7px 10px;
-  min-height: 38px;
+  min-height: 2.9rem;
   width: 100%;
 }
 input:hover,
@@ -184,8 +196,8 @@ input.invalido {
 }
 input[type='checkbox'],
 input[type='radio'] {
-  width: 17px;
-  height: 17px;
+  width: 1.25rem;
+  height: 1.25rem;
   min-height: 0;
   accent-color: var(--tinta);
   margin: 0;
@@ -201,7 +213,7 @@ input[type='month'] {
 .btn-sec {
   border-radius: 8px;
   padding: 8px 16px;
-  min-height: 38px;
+  min-height: 2.9rem;
   font-weight: 600;
   border: 1px solid transparent;
   white-space: nowrap;
@@ -673,18 +685,25 @@ input[type='month'] {
   max-width: 60ch;
 }
 
+.hoje-texto {
+  flex: 1 1 320px;
+  min-width: 0;
+}
 .btn-bater {
   border: none;
-  border-radius: 16px;
+  border-radius: 18px;
   background: var(--tinta);
   color: var(--tinta-texto);
-  padding: 16px 22px;
-  min-width: 260px;
+  padding: 18px 24px;
+  min-width: 300px;
+  min-height: 6rem;
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;
   column-gap: 18px;
+  row-gap: 2px;
   text-align: left;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--tinta) 35%, transparent);
   transition: background 0.15s, transform 0.08s;
 }
 .btn-bater:hover {
@@ -693,21 +712,58 @@ input[type='month'] {
 .btn-bater:active {
   transform: scale(0.98);
 }
-.btn-bater span {
+.btn-bater-acao {
   font-weight: 600;
-  font-size: 1.05rem;
+  font-size: 1.35rem;
 }
-.btn-bater em {
-  grid-column: 1;
-  font-style: normal;
-  font-size: 0.84rem;
-  opacity: 0.85;
-}
-.btn-bater strong {
+.btn-bater-hora {
   grid-row: 1 / span 2;
   grid-column: 2;
-  font-size: 1.9rem;
+  font-size: 2rem;
+  font-weight: 600;
   letter-spacing: -0.03em;
+}
+.btn-bater-tipo {
+  grid-column: 1;
+  font-size: 0.92rem;
+  opacity: 0.92;
+}
+.btn-bater-tipo strong {
+  font-weight: 600;
+}
+.hoje-subtitulo {
+  font-size: 1rem;
+  margin: 24px 0 10px;
+}
+.carimbo-ok {
+  font-size: 0.75rem;
+  color: var(--pos);
+  font-weight: 600;
+}
+.carimbo.previsto .carimbo-ok {
+  color: var(--texto-3);
+  font-weight: 500;
+}
+details.mais {
+  margin-top: 16px;
+  border-top: 1px solid var(--borda);
+  padding-top: 12px;
+}
+details.mais > summary {
+  cursor: pointer;
+  color: var(--tinta);
+  font-weight: 600;
+  font-size: 0.95rem;
+  padding: 4px 0;
+  min-height: 2rem;
+}
+details.mais > summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lg-agora {
+  width: 3px !important;
+  background: var(--texto);
 }
 
 /* --- Régua do dia --- */
@@ -1602,6 +1658,62 @@ details.avancado summary:hover {
   white-space: nowrap;
 }
 
+/* ==========================================================================
+   Ajuda
+   ========================================================================== */
+.ajuda {
+  display: grid;
+  gap: 20px;
+  max-width: 760px;
+}
+.ajuda-topo h1 {
+  font-size: 1.7rem;
+  letter-spacing: -0.02em;
+}
+.ajuda-topo p {
+  color: var(--texto-2);
+  font-size: 1.05rem;
+  max-width: 60ch;
+}
+.ajuda .card p,
+.ajuda .card li,
+.ajuda .card dd {
+  font-size: 1.02rem;
+  line-height: 1.6;
+}
+.passos-ajuda {
+  margin: 0 0 12px;
+  padding-left: 1.4rem;
+  display: grid;
+  gap: 8px;
+}
+.passos-ajuda li::marker {
+  color: var(--tinta);
+  font-weight: 600;
+}
+.lista-ajuda {
+  margin: 8px 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 8px;
+}
+.glossario {
+  margin: 0;
+  display: grid;
+  gap: 4px;
+}
+.glossario dt {
+  font-weight: 600;
+  margin-top: 10px;
+}
+.glossario dt:first-child {
+  margin-top: 0;
+}
+.glossario dd {
+  margin: 0;
+  color: var(--texto-2);
+}
+
 /* ---------- Modal ---------- */
 .modal-fundo {
   position: fixed;
@@ -1742,12 +1854,22 @@ details.avancado summary:hover {
 /* ==========================================================================
    Responsivo
    ========================================================================== */
-@media (max-width: 1000px) {
-  .abas button span {
+/* Menu sempre com nome: quando não cabe no topo, vai para a barra de baixo (ícone + nome). */
+@media (max-width: 1100px) {
+  .topo-linha .abas {
     display: none;
   }
-  .abas button {
-    padding: 9px;
+  .topo-dir {
+    margin-left: auto;
+  }
+  .abas-inferior {
+    display: flex !important;
+  }
+  .conteudo {
+    padding-bottom: 110px;
+  }
+  .toast {
+    bottom: 96px;
   }
 }
 @media (max-width: 900px) {
@@ -1762,20 +1884,11 @@ details.avancado summary:hover {
     height: 56px;
     gap: 12px;
   }
-  .topo-linha .abas {
-    display: none;
-  }
-  .topo-dir {
-    margin-left: auto;
-  }
   .status-salvo span {
     display: none;
   }
-  .abas-inferior {
-    display: flex !important;
-  }
   .conteudo {
-    padding: 16px 16px 96px;
+    padding: 16px 16px 110px;
   }
   .card {
     padding: 16px;
@@ -1815,8 +1928,20 @@ details.avancado summary:hover {
   .saldo.grande {
     font-size: 2.2rem;
   }
-  .toast {
-    bottom: 84px;
+  .modal-rodape {
+    flex-wrap: wrap;
+  }
+  .modal-rodape .espaco {
+    display: none;
+  }
+  .modal-rodape .btn-sec,
+  .modal-rodape .btn-pri {
+    flex: 1;
+  }
+  .modal-rodape .btn-perigo-link {
+    order: 3;
+    width: 100%;
+    text-align: center;
   }
 }
 
@@ -1837,15 +1962,21 @@ details.avancado summary:hover {
   background: none;
   border: none;
   border-radius: 10px;
-  padding: 6px 4px;
+  padding: 7px 2px;
+  min-height: 3.6rem;
   flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  font-size: 0.72rem;
+  justify-content: center;
+  gap: 3px;
+  font-size: 0.8rem;
   color: var(--texto-2);
   min-width: 0;
+  white-space: nowrap;
+}
+.abas-inferior button.ativa {
+  background: var(--tinta-suave);
 }
 .abas-inferior button svg {
   width: 22px;

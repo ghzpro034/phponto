@@ -1,13 +1,18 @@
 // Estrutura do banco local (dados/banco.json), compartilhada entre servidor e app.
 
 export const TIPOS = {
-  normal: { rotulo: 'Normal', abona: false },
-  feriado: { rotulo: 'Feriado', abona: true },
-  folga: { rotulo: 'Folga / DSR', abona: true },
-  ferias: { rotulo: 'Férias', abona: true },
-  atestado: { rotulo: 'Atestado', abona: true },
-  abono: { rotulo: 'Abono', abona: true },
-  compensacao: { rotulo: 'Folga no banco (desconta)', abona: false },
+  normal: { rotulo: 'Dia normal de trabalho', curto: 'Normal', abona: false, dica: 'Você trabalhou ou deveria ter trabalhado.' },
+  feriado: { rotulo: 'Feriado', curto: 'Feriado', abona: true, dica: 'Não precisa trabalhar. Se trabalhar, vira hora a mais.' },
+  folga: { rotulo: 'Folga', curto: 'Folga', abona: true, dica: 'Dia de folga combinado. Não conta como falta.' },
+  ferias: { rotulo: 'Férias', curto: 'Férias', abona: true, dica: 'Não conta como falta.' },
+  atestado: { rotulo: 'Atestado médico', curto: 'Atestado', abona: true, dica: 'Falta justificada. Não desconta do banco.' },
+  abono: { rotulo: 'Dia liberado pela empresa', curto: 'Liberado', abona: true, dica: 'A empresa dispensou. Não desconta do banco.' },
+  compensacao: {
+    rotulo: 'Folga usando o banco de horas',
+    curto: 'Folga no banco',
+    abona: false,
+    dica: 'Você não trabalhou e quer descontar essas horas do seu banco.',
+  },
 };
 
 const RE_DATA = /^\d{4}-\d{2}-\d{2}$/;

@@ -31,6 +31,12 @@ export const IconeConfig = () => (
     <circle cx="10" cy="17" r="2" />
   </svg>
 );
+export const IconeAjuda = () => (
+  <svg {...base}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M9.6 9.5a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.4M12 16.8h.01" />
+  </svg>
+);
 export const IconeSol = () => (
   <svg {...base}>
     <circle cx="12" cy="12" r="4" />

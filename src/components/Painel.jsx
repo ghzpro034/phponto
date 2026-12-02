@@ -1,5 +1,5 @@
 import { TIPOS } from '../../shared/defaults.js';
-import { planejarDia, resumoDia, rotuloBatida } from '../lib/calc.js';
+import { NOMES, planejarDia, resumoDia, rotuloBatida } from '../lib/calc.js';
 import { DIAS, addDays, fmtData, fmtDataCurta, fmtDataLonga, fmtDur, fmtHoraDia, minToHHMM, weekday } from '../lib/time.js';
 import GraficoSaldo from './GraficoSaldo.jsx';
 import { IconeSino } from './icones.jsx';
@@ -32,10 +32,11 @@ export default function Painel({
     );
   }
 
+  const primeiraVez = Object.keys(db.dias).length === 0;
+
   return (
     <div className="painel">
       <Hoje
-        db={db}
         hoje={hoje}
         agora={agora}
         r={rHoje}
@@ -45,6 +46,8 @@ export default function Painel({
         alarme={alarme}
         definirAlarme={definirAlarme}
         cancelarAlarme={cancelarAlarme}
+        primeiraVez={primeiraVez}
+        irPara={irPara}
       />
       <CardBanco info={info} periodo={periodo} irPara={irPara} />
       <div className="coluna">
@@ -63,63 +66,67 @@ export default function Painel({
 function fraseDoDia(r, plano) {
   if (r.esperado === 0 && r.qtd === 0) {
     return {
-      frase: r.feriado ? `Hoje é feriado: ${r.feriado.nome}.` : 'Hoje não tem jornada prevista.',
-      detalhe: 'Se trabalhar, as horas entram como crédito no banco.',
+      frase: r.feriado ? `Hoje é feriado: ${r.feriado.nome}.` : 'Hoje você não precisa trabalhar.',
+      detalhe: 'Se trabalhar mesmo assim, as horas ficam guardadas a seu favor.',
     };
   }
   if (plano.concluido) {
     const s = plano.saldoDia;
     return {
-      frase: 'Dia encerrado. Saída registrada às',
+      frase: 'Pronto! Seu dia de trabalho terminou às',
       hora: plano.saida,
       detalhe:
-        s === 0 ? 'Jornada cumprida certinho.' : s > 0 ? `Você fez ${fmtDur(s)} a mais hoje.` : `Ficaram faltando ${fmtDur(-s)} hoje.`,
+        s === 0
+          ? 'Você trabalhou o tempo certinho.'
+          : s > 0
+            ? `Você trabalhou ${fmtDur(s)} a mais. Essas horas ficam guardadas a seu favor.`
+            : `Faltaram ${fmtDur(-s)} hoje. Elas serão descontadas das suas horas.`,
     };
   }
   const prox = plano.proxima;
   if (r.qtd === 0) {
     return {
-      frase: 'Bata sua entrada para começar o dia.',
-      detalhe: `Entrando agora, sua saída fica para as ${fmtHoraDia(plano.saida)}.`,
+      frase: 'Chegou ao trabalho? Aperte o botão para registrar sua chegada.',
+      detalhe: `Se chegar agora, você poderá ir embora às ${fmtHoraDia(plano.saida)}.`,
     };
   }
   if (plano.jaCumpriu) {
-    return { frase: 'Jornada cumprida. Você já pode sair.', detalhe: `O horário previsto era ${minToHHMM(plano.saida)}.` };
+    return { frase: 'Você já cumpriu as horas de hoje. Pode ir embora!', detalhe: 'Não esqueça de bater a saída.' };
   }
   switch (prox.rotulo) {
-    case 'Saída para intervalo':
+    case NOMES.saidaAlmoco:
       return {
-        frase: 'Faça seu intervalo por volta das',
+        frase: 'Hora do almoço sugerida:',
         hora: prox.min,
-        detalhe: `Com ${fmtDur(plano.intExig)} de intervalo, você sai às ${fmtHoraDia(plano.saida)}.`,
+        detalhe: `Fazendo ${fmtDur(plano.intExig)} de almoço, você vai embora às ${fmtHoraDia(plano.saida)}.`,
       };
-    case 'Volta do intervalo':
+    case NOMES.voltaAlmoco:
       return {
-        frase: 'Você está no intervalo. Volte a partir das',
+        frase: 'Você está no almoço. Pode voltar a partir das',
         hora: prox.min,
-        detalhe: `Voltando nesse horário, você sai às ${fmtHoraDia(plano.saida)}.`,
+        detalhe: `Voltando nesse horário, você vai embora às ${fmtHoraDia(plano.saida)}.`,
       };
-    case 'Nova entrada':
+    case NOMES.novaEntrada:
       return {
-        frase: `Ainda faltam ${fmtDur(plano.alvo - plano.real.trabalhado)} hoje. Voltando agora, você sai às`,
+        frase: `Ainda faltam ${fmtDur(plano.alvo - plano.real.trabalhado)} hoje. Voltando agora, você vai embora às`,
         hora: plano.saida,
       };
     default:
       return {
-        frase: 'Você pode sair às',
+        frase: 'Você pode ir embora às',
         hora: plano.saida,
         detalhe: plano.janela
-          ? `Saindo entre ${minToHHMM(plano.janela[0])} e ${minToHHMM(plano.janela[1])}, o saldo do dia fica zerado (tolerância de ${plano.tol} min).`
+          ? `Saindo entre ${minToHHMM(plano.janela[0])} e ${minToHHMM(plano.janela[1])}, fica tudo certo (os minutos de diferença não contam).`
           : null,
       };
   }
 }
 
-function Hoje({ db, hoje, agora, r, plano, baterPonto, abrirDia, alarme, definirAlarme, cancelarAlarme }) {
+function Hoje({ hoje, agora, r, plano, baterPonto, abrirDia, alarme, definirAlarme, cancelarAlarme, primeiraVez, irPara }) {
   const { frase, hora, detalhe } = fraseDoDia(r, plano);
   const emAndamento = !plano.concluido;
   const previstas = plano.concluido || plano.vazio ? [] : plano.previstas.filter((p) => !p.agora);
-  const proximoRotulo = r.qtd === 0 ? 'Entrada' : plano.concluido ? 'Batida extra' : plano.proxima?.rotulo || 'Batida';
+  const proximoRotulo = r.qtd === 0 ? NOMES.entrada : plano.concluido ? 'horário extra' : plano.proxima?.rotulo || 'horário';
   const alvoAlarme = !plano.jaCumpriu && r.qtd > 0 ? previstas[0] : null;
   const alarmeAtivo = alarme && !alarme.disparado ? alarme : null;
   // Avisos só fazem sentido depois da primeira batida (antes é tudo hipotético).
@@ -127,9 +134,9 @@ function Hoje({ db, hoje, agora, r, plano, baterPonto, abrirDia, alarme, definir
 
   return (
     <section className="hoje" aria-label="Hoje">
+      <p className="hoje-data">{fmtDataLonga(hoje)}</p>
       <div className="hoje-topo">
-        <div>
-          <p className="hoje-data">{fmtDataLonga(hoje)}</p>
+        <div className="hoje-texto">
           <h1 className="hoje-frase">
             {frase}
             {hora != null && (
@@ -141,30 +148,49 @@ function Hoje({ db, hoje, agora, r, plano, baterPonto, abrirDia, alarme, definir
           </h1>
           {detalhe && <p className="hoje-detalhe">{detalhe}</p>}
         </div>
-        <button className="btn-bater" onClick={baterPonto}>
-          <span>Bater ponto</span>
-          <em>Registra: {proximoRotulo.toLowerCase()}</em>
-          <strong>{minToHHMM(agora)}</strong>
+        <button className="btn-bater" onClick={baterPonto} aria-describedby="bater-explica">
+          <span className="btn-bater-acao">Bater ponto</span>
+          <span className="btn-bater-hora">{minToHHMM(agora)}</span>
+          <span className="btn-bater-tipo" id="bater-explica">
+            Vai registrar: <strong>{proximoRotulo.toLowerCase()}</strong>
+          </span>
         </button>
       </div>
 
-      <ReguaDia r={r} plano={plano} agora={agora} />
+      {primeiraVez && (
+        <Aviso tom="info">
+          <strong>Como usar:</strong> aperte <strong>Bater ponto</strong> quando chegar, quando sair para o almoço, quando voltar e quando for
+          embora. O Ponto faz todas as contas.{' '}
+          <button className="btn-link" onClick={() => irPara('ajuda')}>
+            Ver ajuda completa
+          </button>
+        </Aviso>
+      )}
 
-      <ul className="carimbos" aria-label="Batidas de hoje">
-        {r.tempos.map((m, i) => (
-          <li key={`r${i}`} className="carimbo">
-            <small>{rotuloBatida(i, r.tempos.length + previstas.length, emAndamento)}</small>
-            <strong>{minToHHMM(m)}</strong>
-          </li>
-        ))}
-        {r.qtd > 0 &&
-          previstas.map((p, i) => (
-            <li key={`p${i}`} className="carimbo previsto" title="Horário previsto">
-              <small>{p.rotulo} (previsto)</small>
-              <strong>{fmtHoraDia(p.min)}</strong>
+      <h2 className="hoje-subtitulo">Seus horários de hoje</h2>
+      {r.qtd === 0 && previstas.length === 0 ? (
+        <p className="muted">Nenhum horário registrado ainda.</p>
+      ) : (
+        <ul className="carimbos" aria-label="Horários de hoje">
+          {r.tempos.map((m, i) => (
+            <li key={`r${i}`} className="carimbo">
+              <small>{rotuloBatida(i, r.tempos.length + previstas.length, emAndamento)}</small>
+              <strong>{minToHHMM(m)}</strong>
+              <span className="carimbo-ok" aria-label="registrado">
+                ✓ registrado
+              </span>
             </li>
           ))}
-      </ul>
+          {r.qtd > 0 &&
+            previstas.map((p, i) => (
+              <li key={`p${i}`} className="carimbo previsto">
+                <small>{p.rotulo}</small>
+                <strong>{fmtHoraDia(p.min)}</strong>
+                <span className="carimbo-ok">previsto</span>
+              </li>
+            ))}
+        </ul>
+      )}
 
       <TagsDia r={r} />
       {avisos.map((a) => (
@@ -179,7 +205,7 @@ function Hoje({ db, hoje, agora, r, plano, baterPonto, abrirDia, alarme, definir
           {alarmeAtivo ? (
             <>
               <span className="muted pequeno">
-                Aviso marcado para {minToHHMM(alarmeAtivo.min)} ({alarmeAtivo.rotulo.toLowerCase()})
+                Vou avisar às {minToHHMM(alarmeAtivo.min)} ({alarmeAtivo.rotulo.toLowerCase()})
               </span>
               <button className="btn-link" onClick={cancelarAlarme}>
                 Cancelar aviso
@@ -188,15 +214,20 @@ function Hoje({ db, hoje, agora, r, plano, baterPonto, abrirDia, alarme, definir
           ) : (
             alvoAlarme && (
               <button className="btn-sec" onClick={() => definirAlarme(alvoAlarme.min, alvoAlarme.rotulo)}>
-                <IconeSinoInline /> Avisar às {minToHHMM(alvoAlarme.min)}
+                <IconeSinoInline /> Me avisar às {minToHHMM(alvoAlarme.min)}
               </button>
             )
           )}
           <button className="btn-sec" onClick={() => abrirDia(hoje)}>
-            Corrigir batidas
+            Corrigir um horário
           </button>
         </div>
       </div>
+
+      <details className="mais">
+        <summary>Ver o dia em uma linha do tempo</summary>
+        <ReguaDia r={r} plano={plano} agora={agora} />
+      </details>
     </section>
   );
 }
@@ -215,7 +246,7 @@ function Progresso({ r }) {
       <div className="progresso">
         <div className="progresso-texto">
           <span>
-            <strong>{fmtDur(trab)}</strong> trabalhadas hoje
+            Trabalhou hoje: <strong>{fmtDur(trab)}</strong>
           </span>
         </div>
       </div>
@@ -229,11 +260,11 @@ function Progresso({ r }) {
     <div className="progresso">
       <div className="progresso-texto">
         <span>
-          <strong>{fmtDur(trab)}</strong> de {fmtDur(esp)} trabalhadas
+          Trabalhou <strong>{fmtDur(trab)}</strong> de {fmtDur(esp)}
         </span>
-        <span className={falta < 0 ? 'pos' : 'muted'}>
-          {falta > 0 ? `faltam ${fmtDur(falta)}` : falta < 0 ? `${fmtDur(-falta)} a mais` : 'jornada completa'}
-        </span>
+        <strong className={falta < 0 ? 'pos' : falta === 0 ? 'pos' : ''}>
+          {falta > 0 ? `Faltam ${fmtDur(falta)}` : falta < 0 ? `${fmtDur(-falta)} a mais` : 'Completo ✓'}
+        </strong>
       </div>
       <div
         className="progresso-barra"
@@ -241,7 +272,7 @@ function Progresso({ r }) {
         aria-valuemin={0}
         aria-valuemax={esp}
         aria-valuenow={Math.min(trab, esp)}
-        aria-label="Jornada do dia"
+        aria-label="Horas trabalhadas hoje"
       >
         <span style={{ width: `${(base / total) * 100}%` }} />
         {extra > 0 && <span className="extra" style={{ width: `${(extra / total) * 100}%` }} />}
@@ -250,9 +281,8 @@ function Progresso({ r }) {
   );
 }
 
-/** Régua do dia: trabalho feito, intervalos, o que falta e a posição de agora. */
+/** Régua do dia: trabalho feito, almoço, o que falta e a posição de agora. */
 function ReguaDia({ r, plano, agora }) {
-  // Pontos: batidas reais + previstas (as previstas só quando o dia está em andamento).
   const pontos = r.tempos.map((min) => ({ min, real: true }));
   if (!plano.concluido && !plano.vazio && (r.qtd > 0 || r.esperado > 0)) {
     plano.previstas.forEach((p) => pontos.push({ min: p.min, real: false }));
@@ -272,7 +302,6 @@ function ReguaDia({ r, plano, agora }) {
     if (b.min <= a.min) continue;
     const tipo = i % 2 === 0 ? 'trab' : 'pausa';
     if (tipo === 'trab' && a.real && !b.real) {
-      // Trecho em andamento: até agora é real, depois é previsto.
       const corte = Math.min(Math.max(agora, a.min), b.min);
       if (corte > a.min) segs.push({ a: a.min, b: corte, tipo, previsto: false });
       if (b.min > corte) segs.push({ a: corte, b: b.min, tipo, previsto: true });
@@ -280,7 +309,6 @@ function ReguaDia({ r, plano, agora }) {
       segs.push({ a: a.min, b: b.min, tipo, previsto: !(a.real && b.real) });
     }
   }
-  // Período aberto sem previsão (ex.: fim de semana trabalhado): real até agora.
   if (r.aberto && (plano.concluido || plano.vazio || r.esperado === 0)) {
     const ultimo = r.tempos[r.tempos.length - 1];
     if (agora > ultimo) segs.push({ a: ultimo, b: agora, tipo: 'trab', previsto: false });
@@ -294,11 +322,7 @@ function ReguaDia({ r, plano, agora }) {
     <div className="regua" aria-hidden="true">
       <div className="regua-trilho">
         {segs.map((s, i) => (
-          <div
-            key={i}
-            className={`regua-seg ${s.tipo}${s.previsto ? ' previsto' : ''}`}
-            style={{ left: pos(s.a), width: larg(s.a, s.b) }}
-          />
+          <div key={i} className={`regua-seg ${s.tipo}${s.previsto ? ' previsto' : ''}`} style={{ left: pos(s.a), width: larg(s.a, s.b) }} />
         ))}
         {agora >= ini && agora <= fim && <div className="regua-agora" style={{ left: pos(agora) }} />}
       </div>
@@ -312,15 +336,19 @@ function ReguaDia({ r, plano, agora }) {
       <div className="regua-legenda">
         <span>
           <i className="lg-trab" />
-          Trabalhado
+          Já trabalhou
         </span>
         <span>
           <i className="lg-prev" />
-          Falta trabalhar
+          Ainda falta
         </span>
         <span>
           <i className="lg-pausa" />
-          Intervalo
+          Almoço
+        </span>
+        <span>
+          <i className="lg-agora" />
+          Agora
         </span>
       </div>
     </div>
@@ -331,7 +359,7 @@ function TagsDia({ r }) {
   const tags = [];
   if (r.tipo !== 'normal') tags.push(<span key="t" className="tag">{TIPOS[r.tipo].rotulo}</span>);
   if (r.feriado && r.tipo === 'normal' && r.qtd > 0) tags.push(<span key="f" className="tag tag-feriado">Feriado: {r.feriado.nome}</span>);
-  if (r.reg?.jornadaMin != null) tags.push(<span key="j" className="tag">Jornada especial de {fmtDur(r.reg.jornadaMin)}</span>);
+  if (r.reg?.jornadaMin != null) tags.push(<span key="j" className="tag">Hoje: {fmtDur(r.reg.jornadaMin)} de trabalho</span>);
   if (r.reg?.obs) tags.push(<span key="o" className="tag tag-obs" title={r.reg.obs}>{r.reg.obs}</span>);
   return tags.length ? <div className="tags">{tags}</div> : null;
 }
@@ -342,15 +370,16 @@ function TagsDia({ r }) {
 
 function CardBanco({ info, periodo, irPara }) {
   const base = info.saldoBase;
-  const situacao = info.saldo < 0 ? 'Você está devendo' : info.saldo > 0 ? 'Você está com crédito de' : 'Você está zerado';
+  const situacao =
+    info.saldo < 0 ? 'Você está devendo' : info.saldo > 0 ? 'Você tem horas guardadas a seu favor:' : 'Suas horas estão em dia.';
 
   let orientacao;
   if (info.encerrado) {
     orientacao = (
       <Aviso tom={info.saldo < 0 ? 'perigo' : 'ok'}>
-        Este período terminou em {fmtData(periodo.fim)}.{' '}
+        O prazo terminou em {fmtData(periodo.fim)}.{' '}
         <button className="btn-link" onClick={() => irPara('banco')}>
-          Criar o próximo período
+          Começar um novo período
         </button>
       </Aviso>
     );
@@ -360,15 +389,15 @@ function CardBanco({ info, periodo, irPara }) {
       <Aviso tom={critico ? 'perigo' : 'alerta'}>
         {info.diasUteisRestantes > 0 ? (
           <>
-            Para chegar zerado em {fmtData(periodo.fim)}, fique <strong>{fmtDur(info.necessarioPorDia)} a mais por dia</strong>{' '}
-            nos {info.diasUteisRestantes} dias úteis que faltam.
+            <strong>O que fazer:</strong> fique <strong>{fmtDur(info.necessarioPorDia)} a mais por dia</strong> até {fmtData(periodo.fim)} e você
+            termina sem dever nada.
           </>
         ) : (
-          <>Não restam dias úteis no período para compensar {fmtDur(-base)}.</>
+          <>Não sobram dias de trabalho até o prazo para pagar {fmtDur(-base)}.</>
         )}
         <div className="aviso-acoes">
           <button className="btn-sec" onClick={() => irPara('calculadora', { meta: 'ritmo' })}>
-            Ver meu horário de saída compensando
+            Que horas devo sair hoje?
           </button>
         </div>
       </Aviso>
@@ -376,28 +405,27 @@ function CardBanco({ info, periodo, irPara }) {
   } else {
     orientacao = (
       <Aviso tom="ok">
-        Cumprindo a jornada, você chega ao prazo com {base === 0 ? 'o banco zerado' : <strong>{fmtDur(base, { sinal: true })}</strong>}.
-        {info.folgaPorDia > 0 && <> Dá para sair até {fmtDur(info.folgaPorDia)} mais cedo por dia sem ficar devendo.</>}
+        Está tudo certo. Continue cumprindo seu horário normal.
+        {info.folgaPorDia > 0 && <> Se quiser, pode sair até {fmtDur(info.folgaPorDia)} mais cedo por dia sem ficar devendo.</>}
       </Aviso>
     );
   }
 
   return (
     <Card
-      titulo="Banco de horas"
-      subtitulo={periodo.nome || `Período de ${fmtData(periodo.inicio)} a ${fmtData(periodo.fim)}`}
+      titulo="Seu banco de horas"
+      subtitulo="A soma das horas que você trabalhou a mais ou a menos."
       acao={
         <button className="btn-link" onClick={() => irPara('banco')}>
-          Gerenciar períodos
+          Mudar prazo
         </button>
       }
     >
       <div className="banco-resumo">
         <div>
           <p className="banco-frase">{situacao}</p>
-          <Saldo min={info.saldo} grande />
+          {info.saldo !== 0 && <Saldo min={info.saldo} grande />}
         </div>
-        {info.hojeAberto && <p className="muted pequeno">O dia de hoje entra no saldo quando terminar.</p>}
       </div>
 
       <div className="fatos">
@@ -407,23 +435,27 @@ function CardBanco({ info, periodo, irPara }) {
         </div>
         <div className="fato">
           <small>{info.naoIniciado ? 'Começa em' : 'Faltam'}</small>
-          <strong>{info.encerrado ? 'Encerrado' : `${info.diasCorridos} dias`}</strong>
+          <strong>{info.encerrado ? 'Terminou' : `${info.diasCorridos} dias`}</strong>
         </div>
         <div className="fato">
-          <small>Dias úteis restantes</small>
+          <small>Dias de trabalho até lá</small>
           <strong>{info.diasUteisRestantes}</strong>
         </div>
       </div>
 
       {orientacao}
 
-      {info.projecao != null && !info.encerrado && info.diasUteisRestantes > 0 && (
-        <p className="muted pequeno tendencia">
-          No ritmo dos últimos {info.diasMedia} dias ({fmtDur(info.mediaRecente, { sinal: true })} por dia), você chega ao prazo com{' '}
-          <strong className={info.projecao < 0 ? 'neg' : 'pos'}>{fmtDur(info.projecao, { sinal: true })}</strong>.
-        </p>
-      )}
-      <GraficoSaldo serie={info.serie} inicio={periodo.inicio} fim={periodo.fim} />
+      <details className="mais">
+        <summary>Ver gráfico e previsão</summary>
+        {info.hojeAberto && <p className="muted pequeno">As horas de hoje entram na conta quando o dia terminar.</p>}
+        {info.projecao != null && !info.encerrado && info.diasUteisRestantes > 0 && (
+          <p className="muted pequeno tendencia">
+            Se continuar como nos últimos {info.diasMedia} dias, você chega ao prazo com{' '}
+            <strong className={info.projecao < 0 ? 'neg' : 'pos'}>{fmtDur(info.projecao, { sinal: true })}</strong>.
+          </p>
+        )}
+        <GraficoSaldo serie={info.serie} inicio={periodo.inicio} fim={periodo.fim} />
+      </details>
     </Card>
   );
 }
@@ -438,9 +470,9 @@ function Alertas({ db, info, hoje, rHoje, abrirDia }) {
     itens.push(
       <Aviso key="p" tom="alerta">
         <strong>
-          {info.pendentes.length === 1 ? 'Falta lançar 1 dia útil.' : `Faltam lançar ${info.pendentes.length} dias úteis.`}
+          {info.pendentes.length === 1 ? 'Tem 1 dia sem horários.' : `Tem ${info.pendentes.length} dias sem horários.`}
         </strong>{' '}
-        Eles só entram no saldo depois de lançados. Clique para lançar:
+        Toque em cada dia para colocar os horários, ou marque como folga, férias ou atestado.
         <div className="lista-dias">
           {info.pendentes.slice(-12).map((k) => (
             <button key={k} className="chip-dia" onClick={() => abrirDia(k)}>
@@ -454,7 +486,7 @@ function Alertas({ db, info, hoje, rHoje, abrirDia }) {
   if (info?.inconsistentes.length) {
     itens.push(
       <Aviso key="i" tom="perigo">
-        <strong>Falta uma batida nestes dias</strong> (entrada sem saída ou o contrário):
+        <strong>Falta um horário nestes dias</strong> (tem uma chegada sem saída, ou o contrário). Toque para corrigir:
         <div className="lista-dias">
           {info.inconsistentes.map((k) => (
             <button key={k} className="chip-dia" onClick={() => abrirDia(k)}>
@@ -472,7 +504,7 @@ function Alertas({ db, info, hoje, rHoje, abrirDia }) {
     if (descanso < db.config.interjornadaMin) {
       itens.push(
         <Aviso key="ij" tom="alerta">
-          Você descansou só <strong>{fmtDur(descanso)}</strong> entre ontem e hoje. O mínimo é {fmtDur(db.config.interjornadaMin)}.
+          Você descansou só <strong>{fmtDur(descanso)}</strong> entre ontem e hoje. A lei pede pelo menos {fmtDur(db.config.interjornadaMin)}.
         </Aviso>,
       );
     }
@@ -489,25 +521,23 @@ function Semana({ db, hoje, agora, abrirDia }) {
   const dow = weekday(hoje);
   const segunda = addDays(hoje, dow === 0 ? -6 : 1 - dow);
   const dias = Array.from({ length: 7 }, (_, i) => resumoDia(db, addDays(segunda, i), hoje, agora));
-  const saldo = dias.reduce((s, r) => s + (r.conta ? r.saldo : 0), 0);
   const trabalhado = dias.reduce((s, r) => s + r.parcial, 0);
   const escala = Math.max(600, ...dias.map((r) => Math.max(r.parcial, r.esperado)));
 
   return (
-    <Card titulo="Esta semana" subtitulo={`${fmtDur(trabalhado)} trabalhadas, saldo ${fmtDur(saldo, { sinal: true })}`}>
+    <Card titulo="Esta semana" subtitulo={`Você trabalhou ${fmtDur(trabalhado)}. Toque em um dia para ver ou corrigir.`}>
       <div className="semana">
         {dias.map((r) => {
           const base = Math.min(r.parcial, r.esperado || r.parcial);
-          const extra = Math.max(0, r.parcial - r.esperado);
-          const extraReal = r.esperado === 0 ? 0 : extra;
+          const extraReal = r.esperado === 0 ? 0 : Math.max(0, r.parcial - r.esperado);
           return (
             <button
               key={r.key}
               className={`dia-semana st-${r.status}${r.ehHoje ? ' hoje' : ''}${r.esperado === 0 ? ' livre' : ''}`}
               onClick={() => abrirDia(r.key)}
-              title={`${fmtDataLonga(r.key)}: clique para editar`}
+              aria-label={`${fmtDataLonga(r.key)}: ${r.qtd ? `${fmtDur(r.parcial)} trabalhadas` : 'sem horários'}`}
             >
-              <span className="ds-nome">{DIAS[weekday(r.key)]}</span>
+              <span className="ds-nome">{r.ehHoje ? 'Hoje' : DIAS[weekday(r.key)]}</span>
               <span className="ds-barra">
                 <span style={{ height: `${(base / escala) * 100}%` }} />
                 {extraReal > 0 && <span className="extra" style={{ height: `${(extraReal / escala) * 100}%`, bottom: `${(base / escala) * 100}%` }} />}

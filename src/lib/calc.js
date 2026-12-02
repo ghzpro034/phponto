@@ -22,12 +22,22 @@ export function calcBatidas(batidas, agora = null) {
   return { tempos, trabalhado, intervalo, aberto, parcial, qtd: tempos.length };
 }
 
+// Nomes do dia a dia para cada batida.
+export const NOMES = {
+  entrada: 'Chegada',
+  saidaAlmoco: 'Saída para o almoço',
+  voltaAlmoco: 'Volta do almoço',
+  saida: 'Saída',
+  novaEntrada: 'Nova chegada',
+  novaSaida: 'Nova saída',
+};
+
 export function rotuloBatida(i, total, emAndamento = false) {
-  if (i === 0) return 'Entrada';
-  if (i === 1) return total >= 3 || emAndamento ? 'Saída intervalo' : 'Saída';
-  if (i === 2) return 'Volta intervalo';
-  if (i === 3) return 'Saída';
-  return i % 2 === 0 ? 'Entrada extra' : 'Saída extra';
+  if (i === 0) return NOMES.entrada;
+  if (i === 1) return total >= 3 || emAndamento ? NOMES.saidaAlmoco : NOMES.saida;
+  if (i === 2) return NOMES.voltaAlmoco;
+  if (i === 3) return NOMES.saida;
+  return i % 2 === 0 ? NOMES.novaEntrada : NOMES.novaSaida;
 }
 
 /** Intervalo mínimo pela CLT: >6h exige o configurado (1h), >4h exige 15 min. */
@@ -200,7 +210,7 @@ export function planejarDia({ batidas, esperado, extra = 0, cfg, agora = null })
   const avisos = [];
 
   if (t.length === 0) {
-    previstas.push({ rotulo: 'Entrada', min: agora, agora: true });
+    previstas.push({ rotulo: NOMES.entrada, min: agora, agora: true });
     cursor = agora;
     dentro = true;
   } else {
@@ -221,7 +231,7 @@ export function planejarDia({ batidas, esperado, extra = 0, cfg, agora = null })
     }
     let volta = cursor + Math.max(0, intExig - intervalo);
     if (agora != null && agora > volta) volta = agora;
-    previstas.push({ rotulo: t.length === 2 ? 'Volta do intervalo' : 'Nova entrada', min: volta });
+    previstas.push({ rotulo: t.length === 2 ? NOMES.voltaAlmoco : NOMES.novaEntrada, min: volta });
     intervalo += volta - cursor;
     cursor = volta;
   }
@@ -234,25 +244,25 @@ export function planejarDia({ batidas, esperado, extra = 0, cfg, agora = null })
     let saidaInt = cursor + Math.max(0, meio - trabalhado);
     if (agora != null && agora > saidaInt) saidaInt = agora;
     saidaInt = Math.min(saidaInt, cursor + restante);
-    previstas.push({ rotulo: 'Saída para intervalo', min: saidaInt, sugestao: true });
+    previstas.push({ rotulo: NOMES.saidaAlmoco, min: saidaInt, sugestao: true });
     trabalhado += saidaInt - cursor;
     const volta = saidaInt + faltaInt;
-    previstas.push({ rotulo: 'Volta do intervalo', min: volta, sugestao: true });
+    previstas.push({ rotulo: NOMES.voltaAlmoco, min: volta, sugestao: true });
     intervalo += faltaInt;
     cursor = volta;
   } else if (intervalo === 0 && faltaInt > 0) {
-    avisos.push(`Nenhum intervalo registrado hoje (mínimo de ${fmtDur(intExig)}).`);
+    avisos.push(`Você não registrou o almoço hoje. O mínimo é ${fmtDur(intExig)}.`);
   }
 
   const saida = cursor + (alvo - trabalhado);
-  previstas.push({ rotulo: 'Saída', min: saida, final: true });
+  previstas.push({ rotulo: NOMES.saida, min: saida, final: true });
 
   if (extra > cfg.limiteExtraDiaMin && cfg.limiteExtraDiaMin > 0)
-    avisos.push(`A meta inclui ${fmtDur(extra)} de hora extra, acima do limite de ${fmtDur(cfg.limiteExtraDiaMin)} por dia.`);
-  if (alvo > 600) avisos.push('Jornada total acima de 10h (limite legal com horas extras).');
-  if (saida >= 1440) avisos.push('A saída prevista passa da meia-noite.');
+    avisos.push(`São ${fmtDur(extra)} de hora extra, mais que o limite de ${fmtDur(cfg.limiteExtraDiaMin)} por dia.`);
+  if (alvo > 600) avisos.push('Isso passa de 10 horas de trabalho no dia, o máximo permitido por lei.');
+  if (saida >= 1440) avisos.push('Nesse ritmo, a saída passa da meia-noite.');
   if (b.intervalo > 0 && b.intervalo < intExig)
-    avisos.push(`Intervalo feito (${fmtDur(b.intervalo)}) é menor que o mínimo (${fmtDur(intExig)}).`);
+    avisos.push(`Seu almoço foi de ${fmtDur(b.intervalo)}, menos que o mínimo de ${fmtDur(intExig)}.`);
 
   return {
     ...base,
