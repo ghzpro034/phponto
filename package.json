@@ -1,0 +1,25 @@
+{
+  "name": "ponto",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Gerenciador pessoal de batidas de ponto e banco de horas",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "start": "vite build && node server.js --abrir",
+    "serve": "node server.js",
+    "test": "node --test \"test/*.test.js\"",
+    "deploy:pages": "vite build && npx wrangler@3 pages deploy dist --project-name ponto"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-sans": "^5.3.0",
+    "@supabase/supabase-js": "^2.120.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^5.4.11"
+  }
+}

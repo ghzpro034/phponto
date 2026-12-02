@@ -1,0 +1,8 @@
+node_modules/
+dist/
+dados/
+.env.local
+.env.*.local
+.wrangler/
+.claude/settings.local.json
+*.log
