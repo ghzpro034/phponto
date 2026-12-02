@@ -1,6 +1,7 @@
 # Publicar o Ponto na internet
 
-O site (front-end) fica no **Cloudflare Pages** e os dados ficam no **Supabase**, protegidos por login.
+O site (front-end) fica na **Vercel** e os dados ficam no **Supabase**, protegidos por login.
+Repositório: <https://github.com/ghzpro034/phponto>.
 Cada pessoa só enxerga os próprios dados: isso é garantido pelo próprio banco (Row Level Security), não só pelo app.
 
 O modo local continua funcionando igual: sem as variáveis do Supabase, o `iniciar.bat` usa `dados/banco.json`.
@@ -20,11 +21,33 @@ O modo local continua funcionando igual: sem as variáveis do Supabase, o `inici
    - **Publishable key** (`sb_publishable_...`) ou, em projetos antigos, a **anon public key**.
    - ⚠️ Nunca use a `service_role` / `secret` no site.
 
-## 2. Cloudflare Pages: publicar o site
+## 2. Vercel: publicar o site
 
-Você precisa de uma conta gratuita em <https://dash.cloudflare.com>. Escolha **um** dos caminhos.
+1. Em <https://vercel.com/new>, importe o repositório `ghzpro034/phponto`.
+2. Configure assim (o `vercel.json` do repositório já define build e saída, então estes campos podem ficar no padrão):
+   | Campo | Valor |
+   | --- | --- |
+   | Application Preset | Vite |
+   | Root Directory | `./` |
+   | Build Command | `npm run build` |
+   | Output Directory | `dist` |
+   | Install Command | padrão (`npm install`) |
+3. Em **Environment Variables**, adicione (para Production e Preview):
+   | Key | Value |
+   | --- | --- |
+   | `VITE_SUPABASE_URL` | Project URL do passo 1.3 |
+   | `VITE_SUPABASE_PUBLISHABLE_KEY` | Publishable (ou anon) key do passo 1.3 |
+4. **Deploy**. O endereço fica algo como `https://phponto.vercel.app`.
+5. Daqui em diante, cada `git push` na branch `main` publica sozinho.
 
-### Caminho A: enviar direto do seu computador (sem GitHub)
+> Mudou alguma variável? Ela só vale no próximo build: **Deployments → ⋯ → Redeploy**.
+> O `vercel.json` também aplica cabeçalhos de segurança (o site só consegue se conectar a `*.supabase.co`).
+
+### Alternativa: Cloudflare Pages
+
+O mesmo projeto também roda na Cloudflare (o arquivo `public/_headers` é usado por ela).
+
+#### Enviar direto do computador (sem GitHub)
 
 1. Copie `.env.example` para `.env.production.local` e preencha `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`.
 2. No terminal, nesta pasta:
@@ -35,27 +58,18 @@ Você precisa de uma conta gratuita em <https://dash.cloudflare.com>. Escolha **
    No fim ele mostra o endereço, algo como `https://ponto.pages.dev`.
 3. Para atualizar o site depois, rode o mesmo comando.
 
-### Caminho B: pelo GitHub (publica sozinho a cada alteração)
+#### Pelo GitHub
 
-1. Suba esta pasta para um repositório no GitHub (o `.gitignore` já deixa de fora `dados/`, `node_modules/` e os `.env`).
-2. Na Cloudflare: **Workers & Pages → Create → Pages → Connect to Git** e escolha o repositório.
-3. Configuração do build:
-   | Campo | Valor |
-   | --- | --- |
-   | Framework preset | Vite (ou None) |
-   | Build command | `npm run build` |
-   | Build output directory | `dist` |
-4. Em **Environment variables**, adicione `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` com os valores do passo 1.3.
-5. **Save and Deploy**.
-
-> O arquivo `public/_headers` já configura cabeçalhos de segurança no Cloudflare (inclusive permitindo conexão só com `*.supabase.co`).
+Na Cloudflare: **Workers & Pages → Create → Pages → Connect to Git**, escolha o repositório, preset **Vite**,
+build `npm run build`, saída `dist` e as mesmas duas variáveis de ambiente.
 
 ## 3. Supabase: liberar o endereço do site no login
 
 Em **Authentication → URL Configuration**:
 
-- **Site URL:** o endereço do Cloudflare (ex.: `https://ponto.pages.dev`).
+- **Site URL:** o endereço da Vercel (ex.: `https://phponto.vercel.app`).
 - **Redirect URLs:** adicione o mesmo endereço e também `http://localhost:5173` (para testar no computador).
+  Se quiser que os links também funcionem nos deploys de preview da Vercel, adicione `https://phponto-*.vercel.app/**`.
 
 Isso é necessário para os links de confirmação de e-mail e de "esqueci minha senha" voltarem para o seu site.
 
@@ -97,4 +111,4 @@ Isso é necessário para os links de confirmação de e-mail e de "esqueci minha
 | "O banco do Supabase ainda não foi preparado" | Rode o SQL do passo 1.2. |
 | "Confirme seu e-mail…" | Clique no link do e-mail ou desligue a confirmação (passo 4.1). |
 | Link do e-mail abre `localhost` | Ajuste a **Site URL** (passo 3). |
-| Site abre, mas sem tela de login | As variáveis `VITE_SUPABASE_*` não estavam presentes no build. Confira e publique de novo. |
+| "Falta conectar o Supabase" | As variáveis `VITE_SUPABASE_*` não estavam presentes no build. Adicione na Vercel e faça Redeploy. |

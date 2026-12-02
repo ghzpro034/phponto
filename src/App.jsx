@@ -62,6 +62,7 @@ export default function App() {
   const idUsuario = sessao?.user?.id;
   const armazenamentoNuvem = useMemo(() => (idUsuario ? armazenamentoSupabase(supabase) : null), [idUsuario]);
 
+  if (!modoNuvem && !rodandoNoComputador()) return <ConfiguracaoFaltando />;
   if (!modoNuvem) return <Aplicativo armazenamento={ARMAZENAMENTO_LOCAL} conta={null} />;
   if (sessao === undefined) {
     return (
@@ -78,6 +79,29 @@ export default function App() {
       armazenamento={armazenamentoNuvem}
       conta={{ email: sessao.user.email, sair: () => supabase.auth.signOut() }}
     />
+  );
+}
+
+/** O modo local só funciona no próprio computador (servidor do iniciar.bat). */
+function rodandoNoComputador() {
+  const h = window.location.hostname;
+  return h === 'localhost' || h === '127.0.0.1' || h === '[::1]' || h === '::1';
+}
+
+/** Site publicado sem as variáveis do Supabase: explica o que falta em vez de dar erro de servidor. */
+function ConfiguracaoFaltando() {
+  return (
+    <div className="tela-cheia">
+      <div className="card erro-carga">
+        <h2>Falta conectar o Supabase</h2>
+        <p>
+          Este site foi publicado sem as variáveis <code>VITE_SUPABASE_URL</code> e <code>VITE_SUPABASE_PUBLISHABLE_KEY</code>.
+        </p>
+        <p className="muted">
+          Na Vercel: Project Settings, Environment Variables. Adicione as duas e faça um novo deploy (Deployments, Redeploy).
+        </p>
+      </div>
+    </div>
   );
 }
 
