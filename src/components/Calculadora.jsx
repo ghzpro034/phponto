@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { jornadaNaData } from '../../shared/defaults.js';
 import { esperadoDia, ordenar, planejarDia, rotuloBatida, simularSaida } from '../lib/calc.js';
 import { fmtData, fmtDur, fmtHoraDia, hhmmToMin, minToHHMM, nowMin, parseDur } from '../lib/time.js';
 import { IconeSino } from './icones.jsx';
@@ -8,7 +9,7 @@ export default function Calculadora({ db, hoje, agora, info, inicial, definirAla
   const batidasHoje = db.dias[hoje]?.batidas || [];
   const chaveHoje = batidasHoje.join(',');
   const esperadoHoje = esperadoDia(db, hoje);
-  const jornadaDiaUtil = db.config.jornadaSemana.find((j) => j > 0) || 480;
+  const jornadaDiaUtil = jornadaNaData(db.config, hoje).find((j) => j > 0) || 480;
 
   const [sincronizar, setSincronizar] = useState(true);
   const [bs, setBs] = useState(() => [...batidasHoje]);

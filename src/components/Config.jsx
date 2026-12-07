@@ -1,19 +1,12 @@
 import { useRef } from 'react';
 import { normalizeDb } from '../../shared/defaults.js';
 import { LETRAS, useLetra } from '../hooks.js';
-import { DIAS_LONGOS, fmtDur } from '../lib/time.js';
+import CardJornada from './Jornada.jsx';
 import { Campo, Card, DurInput } from './ui.jsx';
 
 const ROTULOS_PADRAO = ['Chegada', 'Saída para o almoço', 'Volta do almoço', 'Saída'];
 
-export const JORNADAS_COMUNS = [
-  { titulo: '8h48 de segunda a sexta', dica: '44 horas por semana', semana: [0, 528, 528, 528, 528, 528, 0] },
-  { titulo: '8h de segunda a sexta + 4h no sábado', dica: '44 horas por semana', semana: [0, 480, 480, 480, 480, 480, 240] },
-  { titulo: '8h de segunda a sexta', dica: '40 horas por semana', semana: [0, 480, 480, 480, 480, 480, 0] },
-  { titulo: '6h de segunda a sexta', dica: '30 horas por semana', semana: [0, 360, 360, 360, 360, 360, 0] },
-];
-
-export default function Config({ db, atualizar, substituir, avisar, conta, estadoSalvo }) {
+export default function Config({ db, hoje, agora, atualizar, substituir, avisar, conta, estadoSalvo }) {
   const arquivo = useRef(null);
   const [letra, setLetra] = useLetra();
   const cfg = db.config;
@@ -21,8 +14,6 @@ export default function Config({ db, atualizar, substituir, avisar, conta, estad
     atualizar((d) => {
       d.config[campo] = valor;
     });
-
-  const semanal = cfg.jornadaSemana.reduce((s, v) => s + v, 0);
 
   const exportar = () => {
     const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
@@ -63,42 +54,7 @@ export default function Config({ db, atualizar, substituir, avisar, conta, estad
         </div>
       </Card>
 
-      <Card
-        titulo="Quantas horas você trabalha"
-        subtitulo={`Coloque as horas de cada dia. Nos dias de folga, deixe 00:00. Total na semana: ${fmtDur(semanal)}.`}
-      >
-        <div className="opcoes" role="group" aria-label="Jornadas comuns">
-          {JORNADAS_COMUNS.map((j) => (
-            <button
-              key={j.titulo}
-              type="button"
-              className="opcao"
-              aria-pressed={cfg.jornadaSemana.join() === j.semana.join()}
-              onClick={() => set('jornadaSemana', [...j.semana])}
-            >
-              <strong>{j.titulo}</strong>
-              <small>{j.dica}</small>
-            </button>
-          ))}
-        </div>
-        <p className="muted pequeno" style={{ marginTop: 14 }}>
-          Ou ajuste dia por dia:
-        </p>
-        <div className="jornada-semana">
-          {[1, 2, 3, 4, 5, 6, 0].map((i) => (
-            <Campo key={i} rotulo={DIAS_LONGOS[i]}>
-              <DurInput
-                value={cfg.jornadaSemana[i]}
-                onChange={(v) =>
-                  atualizar((d) => {
-                    d.config.jornadaSemana[i] = v;
-                  })
-                }
-              />
-            </Campo>
-          ))}
-        </div>
-      </Card>
+      <CardJornada db={db} hoje={hoje} agora={agora} atualizar={atualizar} avisar={avisar} />
 
       <Card titulo="Regras avançadas" subtitulo="Normalmente não precisa mexer aqui.">
         <details className="avancado">

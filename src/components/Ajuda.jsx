@@ -71,6 +71,29 @@ export default function Ajuda({ irPara }) {
         </p>
       </Card>
 
+      <Card titulo="A empresa mudou meu horário">
+        <p>
+          Quando a jornada muda (por exemplo, de 44 para 42 horas por semana, ou de 42 para 40), avise o Ponto. As horas que você já tem no
+          banco <strong>não mudam</strong>.
+        </p>
+        <ol className="passos-ajuda">
+          <li>
+            Abra <strong>Ajustes</strong> e toque em <strong>Mudar minha jornada</strong>.
+          </li>
+          <li>Escolha a nova jornada.</li>
+          <li>
+            Escolha <strong>a partir de quando</strong> ela vale: hoje, amanhã, no próximo mês ou outra data. Pode ser uma data no futuro.
+          </li>
+          <li>
+            Confira a mensagem “Seu banco de horas não muda” e toque em <strong>Salvar nova jornada</strong>.
+          </li>
+        </ol>
+        <p className="muted">Os dias antes da data escolhida continuam contando com a jornada antiga.</p>
+        <button className="btn-sec" onClick={() => irPara('config')}>
+          Abrir Ajustes
+        </button>
+      </Card>
+
       <Card titulo="Que horas posso ir embora?">
         <p>
           A tela <strong>Hoje</strong> já mostra em letras grandes a hora em que você pode sair. Se você está devendo horas e quer compensar,

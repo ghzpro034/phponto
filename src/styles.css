@@ -1658,6 +1658,62 @@ details.avancado summary:hover {
   white-space: nowrap;
 }
 
+/* ---------- Jornada com histórico ---------- */
+.jornada-agora {
+  font-size: 1.05rem;
+  margin: 0 0 12px;
+}
+.historico-jornada {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 16px;
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+}
+.historico-jornada li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+}
+.historico-jornada li + li {
+  border-top: 1px solid var(--borda);
+}
+.historico-jornada li > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.historico-jornada li.atual {
+  box-shadow: inset 3px 0 0 var(--tinta);
+}
+.historico-jornada li.futura .hj-o-que {
+  color: var(--texto-2);
+}
+.hj-quando {
+  font-size: 0.86rem;
+  color: var(--texto-2);
+}
+.hj-o-que {
+  font-weight: 600;
+}
+.passo-titulo {
+  margin: 18px 0 8px;
+}
+.passo-titulo:first-child {
+  margin-top: 0;
+}
+.efeito-banco {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+.efeito-banco p {
+  margin: 0;
+}
+
 /* ==========================================================================
    Ajuda
    ========================================================================== */

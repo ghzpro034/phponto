@@ -1,4 +1,4 @@
-import { TIPOS } from '../../shared/defaults.js';
+import { TIPOS, jornadaNaData } from '../../shared/defaults.js';
 import { addDays, diffDays, fmtDur, hhmmToMin, weekday } from './time.js';
 
 /** Remove horários inválidos e ordena. */
@@ -51,8 +51,9 @@ export function feriadoDe(db, key) {
   return db.feriados.find((f) => f.data === key) || null;
 }
 
+/** Jornada do dia da semana, conforme a jornada que valia naquela data. */
 export function jornadaPadrao(db, key) {
-  return db.config.jornadaSemana[weekday(key)] || 0;
+  return jornadaNaData(db.config, key)[weekday(key)] || 0;
 }
 
 /** Minutos que deveriam ser trabalhados no dia. */

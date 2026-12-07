@@ -18,13 +18,32 @@ export const TIPOS = {
 const RE_DATA = /^\d{4}-\d{2}-\d{2}$/;
 const RE_HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
 
+/** Data usada para "desde sempre" na primeira jornada da lista. */
+export const DESDE_SEMPRE = '2000-01-01';
+const SEMANA_PADRAO = [0, 528, 528, 528, 528, 528, 0];
+
+/**
+ * Jornada que vale numa data: a última da lista com `desde` <= data.
+ * Assim, mudar a jornada a partir de uma data não altera os dias anteriores.
+ * Retorna minutos por dia da semana: [dom, seg, ter, qua, qui, sex, sáb].
+ */
+export function jornadaNaData(config, key) {
+  const lista = config.jornadas;
+  let semana = lista[0].semana;
+  for (const j of lista) {
+    if (j.desde <= key) semana = j.semana;
+    else break;
+  }
+  return semana;
+}
+
 export function defaultDb() {
   return {
     versao: 1,
     config: {
       nome: '',
-      // minutos de jornada por dia da semana: [dom, seg, ter, qua, qui, sex, sáb]
-      jornadaSemana: [0, 528, 528, 528, 528, 528, 0],
+      // Histórico de jornadas, em ordem de data. Cada uma vale a partir de `desde`.
+      jornadas: [{ desde: DESDE_SEMPRE, semana: [...SEMANA_PADRAO] }],
       intervaloMin: 60,
       toleranciaMin: 10,
       limiteExtraDiaMin: 120,
@@ -53,12 +72,22 @@ export function normalizeDb(raw) {
 
   const c = ehObj(raw.config) ? raw.config : {};
   const bc = base.config;
+  const semanaValida = (arr) =>
+    Array.isArray(arr) && arr.length === 7 ? arr.map((n, i) => inteiro(n, 0, 1440, SEMANA_PADRAO[i])) : null;
+
+  // Jornadas por data. Dados antigos tinham só "jornadaSemana": ela vira a jornada "desde sempre".
+  const porData = new Map();
+  for (const j of Array.isArray(c.jornadas) ? c.jornadas : []) {
+    const semana = ehObj(j) && RE_DATA.test(j.desde) ? semanaValida(j.semana) : null;
+    if (semana) porData.set(j.desde, semana); // mesma data: vale a última
+  }
+  let jornadas = [...porData.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([desde, semana]) => ({ desde, semana }));
+  if (!jornadas.length) jornadas = [{ desde: DESDE_SEMPRE, semana: semanaValida(c.jornadaSemana) || [...SEMANA_PADRAO] }];
+  jornadas[0] = { ...jornadas[0], desde: DESDE_SEMPRE }; // a primeira sempre cobre todo o passado
+
   const config = {
     nome: texto(c.nome, 80),
-    jornadaSemana:
-      Array.isArray(c.jornadaSemana) && c.jornadaSemana.length === 7
-        ? c.jornadaSemana.map((n, i) => inteiro(n, 0, 1440, bc.jornadaSemana[i]))
-        : bc.jornadaSemana,
+    jornadas,
     intervaloMin: inteiro(c.intervaloMin, 0, 600, bc.intervaloMin),
     toleranciaMin: inteiro(c.toleranciaMin, 0, 120, bc.toleranciaMin),
     limiteExtraDiaMin: inteiro(c.limiteExtraDiaMin, 0, 1440, bc.limiteExtraDiaMin),
