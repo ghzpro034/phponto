@@ -94,6 +94,39 @@ describe('mudar a jornada a partir de uma data', () => {
     assert.equal(removerJornada(lista, DESDE_SEMPRE), lista, 'a primeira não pode ser removida');
   });
 
+  test('42h com almoço de 1h36 no horário de sempre: almoço às 13:00 e saída às 18:00', () => {
+    const cfg = { ...defaultDb().config, intervaloMin: 96, horarioPadrao: ['08:00', '13:00', '14:36', '18:00'] };
+    const p = planejarDia({ batidas: ['08:00'], esperado: 504, cfg, agora: m('09:00') });
+    assert.deepEqual(
+      p.previstas.map((x) => [x.rotulo, x.min]),
+      [
+        ['Saída para o almoço', m('13:00')],
+        ['Volta do almoço', m('14:36')],
+        ['Saída', m('18:00')],
+      ],
+    );
+    // Com o almoço de 1h00 (como estava), a saída prevista sairia errada: 17:24.
+    const errado = planejarDia({ batidas: ['08:00'], esperado: 504, cfg: { ...cfg, intervaloMin: 60 }, agora: m('09:00') });
+    assert.equal(errado.saida, m('17:24'));
+    // Depois de bater o almoço de verdade, a saída usa os horários reais.
+    const real = planejarDia({ batidas: ['08:00', '13:00', '14:36'], esperado: 504, cfg, agora: m('15:00') });
+    assert.equal(real.saida, m('18:00'));
+    assert.deepEqual(real.avisos, []);
+  });
+
+  test('almoço mais curto que o combinado gera aviso', () => {
+    const cfg = { ...defaultDb().config, intervaloMin: 96 };
+    const p = planejarDia({ batidas: ['08:00', '13:00', '14:00'], esperado: 504, cfg, agora: m('15:00') });
+    assert.ok(p.avisos.some((a) => a.includes('1h00') && a.includes('1h36')));
+  });
+
+  test('horário de sempre sem almoço cadastrado: sugere no meio do dia', () => {
+    const cfg = { ...defaultDb().config, intervaloMin: 96 };
+    const p = planejarDia({ batidas: ['08:00'], esperado: 504, cfg, agora: m('09:00') });
+    assert.equal(p.previstas[0].min, m('12:10'));
+    assert.equal(p.saida, m('18:00'));
+  });
+
   test('corrigir desde o início troca a primeira jornada', () => {
     const lista = incluirJornada([{ desde: DESDE_SEMPRE, semana: S44 }], DESDE_SEMPRE, S42);
     assert.deepEqual(lista, [{ desde: DESDE_SEMPRE, semana: S42 }]);

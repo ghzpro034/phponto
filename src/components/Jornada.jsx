@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { DESDE_SEMPRE } from '../../shared/defaults.js';
 import { calcPeriodo, periodoAtual } from '../lib/calc.js';
 import { JORNADAS_COMUNS, descreverSemana, incluirJornada, removerJornada, totalSemana } from '../lib/jornadas.js';
-import { DIAS_LONGOS, addDays, addMonths, fmtData, fmtDur } from '../lib/time.js';
+import { DIAS_LONGOS, addDays, addMonths, fmtData, fmtDur, hhmmToMin } from '../lib/time.js';
 import { Aviso, Campo, Card, DurInput, Modal, Saldo } from './ui.jsx';
 
 /** Quadro "Sua jornada" em Ajustes: mostra o histórico e permite mudar a partir de uma data. */
@@ -22,7 +22,7 @@ export default function CardJornada({ db, hoje, agora, atualizar, avisar }) {
   return (
     <Card titulo="Sua jornada de trabalho" subtitulo="Quantas horas você deve trabalhar em cada dia.">
       <p className="jornada-agora">
-        Hoje vale: <strong>{descreverSemana(vigente.semana)}</strong>
+        Hoje vale: <strong>{descreverSemana(vigente.semana)}</strong>, com <strong>{fmtDur(db.config.intervaloMin)}</strong> de almoço.
       </p>
 
       <ol className="historico-jornada" aria-label="Jornadas por data">
@@ -57,8 +57,53 @@ export default function CardJornada({ db, hoje, agora, atualizar, avisar }) {
         muda.
       </p>
 
+      <Almoco db={db} atualizar={atualizar} avisar={avisar} />
+
       {mudando && <MudarJornada db={db} hoje={hoje} agora={agora} atualizar={atualizar} avisar={avisar} onFechar={() => setMudando(false)} />}
     </Card>
+  );
+}
+
+/** Quanto tempo dura o almoço: usado para prever a hora de sair (não muda o banco de horas). */
+function Almoco({ db, atualizar, avisar }) {
+  const almoco = db.config.intervaloMin;
+  const [saida, volta] = [hhmmToMin(db.config.horarioPadrao[1]), hhmmToMin(db.config.horarioPadrao[2])];
+  const almocoDeSempre = saida != null && volta != null && volta > saida ? volta - saida : null;
+
+  const definir = (v) => {
+    atualizar((d) => {
+      d.config.intervaloMin = v;
+    });
+  };
+
+  return (
+    <div className="bloco-almoco">
+      <h3>Seu almoço</h3>
+      <div className="almoco-linha">
+        <Campo rotulo="Quanto tempo dura seu almoço" htmlFor="tempo-almoco" dica="Exemplo: 1:00 para uma hora, 1:36 para uma hora e trinta e seis.">
+          <DurInput id="tempo-almoco" value={almoco} onChange={definir} />
+        </Campo>
+      </div>
+      <p className="muted pequeno">
+        Serve para calcular a hora de ir embora antes de você bater o almoço. Não muda o banco de horas: ele sempre usa os horários que você
+        bateu de verdade.
+      </p>
+      {almocoDeSempre != null && almocoDeSempre !== almoco && (
+        <Aviso tom="info">
+          No seu horário de sempre, o almoço é de <strong>{fmtDur(almocoDeSempre)}</strong> ({db.config.horarioPadrao[1]} às{' '}
+          {db.config.horarioPadrao[2]}), mas o cálculo está usando {fmtDur(almoco)}.{' '}
+          <button
+            className="btn-link"
+            onClick={() => {
+              definir(almocoDeSempre);
+              avisar(`Almoço de ${fmtDur(almocoDeSempre)} salvo.`);
+            }}
+          >
+            Usar {fmtDur(almocoDeSempre)}
+          </button>
+        </Aviso>
+      )}
+    </div>
   );
 }
 

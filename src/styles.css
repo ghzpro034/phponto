@@ -1698,6 +1698,17 @@ details.avancado summary:hover {
 .hj-o-que {
   font-weight: 600;
 }
+.bloco-almoco {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--borda);
+}
+.bloco-almoco h3 {
+  margin-bottom: 10px;
+}
+.almoco-linha {
+  max-width: 340px;
+}
 .passo-titulo {
   margin: 18px 0 8px;
 }

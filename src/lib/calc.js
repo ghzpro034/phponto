@@ -243,6 +243,9 @@ export function planejarDia({ batidas, esperado, extra = 0, cfg, agora = null })
     const restante = alvo - trabalhado;
     const meio = Math.round(alvo / 2 / 5) * 5;
     let saidaInt = cursor + Math.max(0, meio - trabalhado);
+    // Se a pessoa cadastrou o "horário de sempre", sugere o almoço nesse horário.
+    const almocoDeSempre = hhmmToMin(cfg.horarioPadrao?.[1]);
+    if (almocoDeSempre != null && almocoDeSempre > cursor && almocoDeSempre - cursor <= restante) saidaInt = almocoDeSempre;
     if (agora != null && agora > saidaInt) saidaInt = agora;
     saidaInt = Math.min(saidaInt, cursor + restante);
     previstas.push({ rotulo: NOMES.saidaAlmoco, min: saidaInt, sugestao: true });

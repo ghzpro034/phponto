@@ -60,9 +60,6 @@ export default function Config({ db, hoje, agora, atualizar, substituir, avisar,
         <details className="avancado">
           <summary>Mostrar regras avançadas</summary>
           <div className="form-grade">
-            <Campo rotulo="Tempo mínimo de intervalo (almoço)" dica="Para quem trabalha mais de 6 horas. A lei pede 1 hora.">
-              <DurInput value={cfg.intervaloMin} onChange={(v) => set('intervaloMin', v)} />
-            </Campo>
             <Campo rotulo="Minutos de tolerância por dia" dica="Diferenças pequenas, até esse valor, não contam no banco. A lei usa 10 minutos.">
               <DurInput value={cfg.toleranciaMin} onChange={(v) => set('toleranciaMin', v)} />
             </Campo>
