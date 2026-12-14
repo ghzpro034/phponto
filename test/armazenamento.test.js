@@ -123,4 +123,19 @@ test('mensagens de login em português', () => {
   assert.match(traduzirErroAuth({ message: 'Signups not allowed for this instance' }), /desativados/);
   assert.match(traduzirErroAuth({ message: 'email rate limit exceeded' }), /Muitas tentativas/);
   assert.equal(traduzirErroAuth({ message: 'outra coisa' }), 'outra coisa');
+  // Servidor de login fora do ar (ex.: Cloudflare 526) não é "sem internet".
+  for (const status of [500, 502, 503, 526]) {
+    assert.match(traduzirErroAuth({ name: 'AuthRetryableFetchError', message: '{}', status }), /serviço de login está com problema/);
+  }
+  // Falha de conexão: depende de o aparelho estar online ou não.
+  const nav = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  try {
+    Object.defineProperty(globalThis, 'navigator', { value: { onLine: true }, configurable: true });
+    assert.match(traduzirErroAuth({ message: 'Failed to fetch', status: 0 }), /problema é no servidor/);
+    Object.defineProperty(globalThis, 'navigator', { value: { onLine: false }, configurable: true });
+    assert.equal(traduzirErroAuth({ message: 'Failed to fetch', status: 0 }), 'Sem conexão com a internet.');
+  } finally {
+    if (nav) Object.defineProperty(globalThis, 'navigator', nav);
+    else delete globalThis.navigator;
+  }
 });

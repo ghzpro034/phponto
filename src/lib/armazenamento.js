@@ -55,6 +55,9 @@ export function traduzirErroSupabase(error) {
 /** Mensagens de login/cadastro do Supabase Auth em português. */
 export function traduzirErroAuth(error) {
   const msg = String(error?.message || error || '');
+  // O servidor de login respondeu com erro (ex.: 502, 503, 526): não é a internet da pessoa.
+  const status = Number(error?.status);
+  if (status >= 500) return 'O serviço de login está com problema agora (não é a sua internet). Tente de novo em alguns minutos.';
   if (/Invalid login credentials/i.test(msg)) return 'E-mail ou senha incorretos.';
   if (/Email not confirmed/i.test(msg)) return 'Confirme seu e-mail pelo link que enviamos antes de entrar.';
   if (/already registered|already been registered/i.test(msg)) return 'Já existe uma conta com este e-mail. Use “Entrar”.';
@@ -62,7 +65,13 @@ export function traduzirErroAuth(error) {
   if (/Signups not allowed|signup.*disabled/i.test(msg)) return 'Novos cadastros estão desativados neste app.';
   if (/rate limit|too many/i.test(msg)) return 'Muitas tentativas seguidas. Espere alguns minutos e tente de novo.';
   if (/invalid.*email|Unable to validate email/i.test(msg)) return 'Esse e-mail não parece válido.';
-  if (/fetch|network/i.test(msg)) return 'Sem conexão com a internet.';
+  if (/fetch|network/i.test(msg)) {
+    // Quando o servidor cai, o navegador só vê "falha de conexão". Se a internet está ligada, o problema é lá.
+    const online = typeof navigator === 'undefined' || navigator.onLine !== false;
+    return online
+      ? 'Não consegui falar com o serviço de login agora. Se a sua internet está funcionando, o problema é no servidor: tente de novo em alguns minutos.'
+      : 'Sem conexão com a internet.';
+  }
   if (/same.*password|different from the old/i.test(msg)) return 'A nova senha precisa ser diferente da anterior.';
   return msg || 'Não deu certo. Tente de novo.';
 }
